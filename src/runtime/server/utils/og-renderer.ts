@@ -3,6 +3,7 @@ import chromium from '@sparticuz/chromium'
 import { access } from 'node:fs/promises'
 import sharp from 'sharp'
 import type { OgImageRequest } from '../types/og'
+import { ensureChromiumFontconfig } from './og-fontconfig'
 
 let cleanupFailed = false
 
@@ -39,6 +40,10 @@ export async function renderOgImage(request: OgImageRequest): Promise<Buffer> {
   if (process.env.NODE_ENV === 'production') {
     options.args = chromium.args
     options.executablePath = await chromium.executablePath()
+    const fontconfigEnv = await ensureChromiumFontconfig()
+    if (Object.keys(fontconfigEnv).length > 0) {
+      options.env = { ...process.env, ...fontconfigEnv }
+    }
   }
   else {
     for (const file of [process.env.CHROME_PATH, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Chromium.app/Contents/MacOS/Chromium'].filter((value): value is string => !!value)) {
